@@ -1,12 +1,20 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export const useTienda = create((set, get) => ({
-  tiendaActual: 'richard', // Fijo en Richard Express Market
-  modoOscuro: false,
-  cambiarTienda: () => {},
-  toggleModoOscuro: () => set({ modoOscuro: !get().modoOscuro }),
-}))
+export const useTienda = create(
+  persist(
+    (set, get) => ({
+      tiendaActual: 'richard', // Fijo exclusivamente en Richard Express Market
+      modoOscuro: false,
+      cambiarTienda: () => set({ tiendaActual: 'richard' }),
+      toggleModoOscuro: () => set({ modoOscuro: !get().modoOscuro }),
+    }),
+    {
+      name: 'preferencias-richard',
+      partialize: (state) => ({ modoOscuro: state.modoOscuro }),
+    }
+  )
+)
 
 export const useCarrito = create(
   persist(
@@ -18,7 +26,7 @@ export const useCarrito = create(
         if (existente) {
           set({ items: items.map(i => i.id === producto.id ? { ...i, cantidad: i.cantidad + 1 } : i) })
         } else {
-          set({ items: [...items, { ...producto, cantidad: 1, tienda: producto.tienda || 'richard' }] })
+          set({ items: [...items, { ...producto, cantidad: 1, tienda: 'richard' }] })
         }
       },
       quitar: (id) => set({ items: get().items.filter(i => i.id !== id) }),
@@ -27,7 +35,6 @@ export const useCarrito = create(
         set({ items: get().items.map(i => i.id === id ? { ...i, cantidad } : i) })
       },
       limpiar: () => set({ items: [] }),
-      limpiarPorTienda: (tienda) => set({ items: get().items.filter(i => (i.tienda || 'richard') !== tienda) }),
       total: () => get().items.reduce((acc, i) => acc + i.precio * i.cantidad, 0),
       cantidad: () => get().items.reduce((acc, i) => acc + i.cantidad, 0),
     }),
